@@ -32,15 +32,37 @@ K > 65,536 cannot happen as only 4 of the rows of A would fit before B gets spac
 |---|---|---|
 | All -128 times all -128 | +131,072 for K = 8 | Catches int8 wraparound(Output 0) and an accumulator 1 bit too narrow(-131072) |
 | All -128 times all 127 | -130,048 for K = 8 | If treated unsigned gives +130,048 |
-| If K, M, and N are all different values | the triple loop gives us the expected value | Error since we would get a matrix of the wrong size |
+| If K, M, and N are all different values(such as 3x4 and 4x2 matrices), and each cell has to be a different value | the triple loop gives us the expected value | Computer A times transpose B, or if it computer the transpose of A times B|
 | An asymmetric A times the identity matrix | A | If we mix up i and j |
 | Times all 0s after a run with the -128 times -128 | Outputs all 0s | If the accumulator never cleared its output will output +131,072|
 | Random matrices with M, K, and N ranging from 1 to 16, and values from -128 to 127 | Matches the triple loop checker | Mixed, signs, unusual sizes, and combinations of values |
+| Input matrix A with 128 at the ed of each row and B is the identity matrix | raises valueError | the input upper bound is off by 1 |
+| Input matrix B with -129 at the end of each row and A is the identity matrix | raises valueError | the input lower bound is off by 1 |
+| Input matrix A with floats at the end of each row and B is the identity matrix | raises valueError | the input accepts floats |
+| Input matrix 1x65537 and 65537x1 | raises valueError | the K upper bound is off by 1 |
+| Input matrix 1x65536 and 65536x1 | compare with triple loop | the K bound is 1 lower than it should be |
 
 **Q6: Why check against a hand-written triple loop instead of trusting np.matmul?**
 Integers in python cannot overflow that is why we use it as the test. We use it to check instead of np.matmul or else we would have the same mistakes in both and we would not catch them as they would just have the same values.
 
 Deadline: December 18th
+Done When: 
+On HDLBits have completed every problem for these sections:
+- hierarchy, procedures, generate, for loops
+- Arithmetic Circuits(adders and signed overflow)
+- Counters
+- Latches and Flip-flops
+- Shift Registers
+- FSMs(Up to simple MOORE and MEALY machines)
+- Writing test benches
+
+Reference Model:
+- 1000 random tests have to pass
+- Check all other individual cases
+
+- afterwards fill in the results
+- compare with what we wrote in this document
+- write notes and commit to github
 
 ## Results (fill in after running)
 - Did the tests pass? Which failed first, and why?

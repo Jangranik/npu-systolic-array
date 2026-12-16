@@ -66,12 +66,13 @@ Reference Model:
 
 ## Results
 - Did the tests pass? Which failed first, and why?
+
 | Bug Introduced | Test that caught it | Result |
 |---|---|---|
 | .astype(np.int8) instead of int32 | test_wraparound_narrow | Failed: every entry $0$, dtype=int8 |
 | Result returned transposed (.T) | test_random_cases | Failed at iteration 0 |
 | Range check changed to > 128 | test_int_upper_limit | Failed: DID NOT RAISE |
-| numB half of the dtype check deleted | test_int_upper_limit | Failed; test_float_A still passed |
+| numB half of the dtype check deleted | test_float_B | Failed; test_float_A still passed |
 | .astype(np.int16) instead of int32 | test_worst_k | Failed: $2^{30}$ overflowed |
 | ndim check deleted | test_dimension1DA, test_dimension3DB | Failed: IndexError (1-D) and DID NOT RAISE (3-D) |
 | Zero-dimension check deleted | test_0dimensionA, test_0dimensionB | Failed: a different ValueError message, so match failed |

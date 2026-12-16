@@ -67,6 +67,7 @@ Reference Model:
 ## Results
 - Did the tests pass? Which failed first, and why?
 | Bug Introduced | Test that caught it | Result |
+|---|---|---|
 | .astype(np.int8) instead of int32 | test_wraparound_narrow | Failed: every entry $0$, dtype=int8 |
 | Result returned transposed (.T) | test_random_cases | Failed at iteration 0 |
 | Range check changed to > 128 | test_int_upper_limit | Failed: DID NOT RAISE |

@@ -42,3 +42,20 @@
 | 4 | Fill all registers with nonzero values, raise `reset` between edges | Outputs unchanged before the edge, all 0 after | Reset that misses a register; asynchronous reset |
 | 5 | Random `a`, weight (full int8) and `sum_in` (about $`\pm 2^{30}`$), many times | `sum_in + a × w` computed with plain Python ints | Bugs nobody predicted |
 | 6 | Put known values in the `a` and partial-sum registers, switch to load mode, drive different values on `a_in` and `sum_in` for a few edges | `a_out` and `sum_out` keep the old values | `a` or partial sum not holding in load mode |
+
+## PE test results
+
+All six tests pass. Each was also run against a deliberately broken PE to confirm it can fail.
+
+| # | Test | Bug introduced | Result |
+|---|---|---|---|
+| 1 | Negative × positive (-2 × 3 = -6) | Removed `signed` from `a_in` | Failed: got 762 (-2 read as 254) |
+| 2 | Flipped mode polarity | Swapped load/compute in `pe.sv` | Failed: got `sum_out` = 0 (weight overwritten) |
+| 3 | `a_out` timing | Wired `a_out` straight to `a_in` | Failed: got 2 before the edge, expected 0 |
+| 4 | Synchronous reset | Made reset asynchronous | Failed: `a_out` cleared to 0 before the edge |
+| 5 | 1000 random cases (seed 0) | Shrank `psum` to 16 bits | Tests 1–4 passed; failed at iteration 0 (got -7840) |
+| 6 | `a` / partial sum hold in load mode | Let `a` update in both modes | Failed: got 3, expected 2 |
+
+Lessons:
+- Input values carry over between cocotb tests in one simulation, so `setup()` drives every input to 0 before reset.
+- A "before the edge" check needs simulation time to pass (`await Timer`) after changing an input, or it can't see anything.

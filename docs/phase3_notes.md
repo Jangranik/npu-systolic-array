@@ -94,7 +94,53 @@ At $N = 8$, one break at a time.
 | `new_A` never cleared | `test_cleara` fails on its last check: `clear_a` is 1, because it is computing again |
 | Reset removed | `test_reset` fails: `clear_b` is 1, because it is still in LOAD. The other three tests still pass |
 
+## Memory
+
+One generic memory module with `WIDTH` and `DEPTH` parameters, used once per matrix. A read gives one word per edge, so a word has to hold everything the array takes in on one edge.
+
+| Matrix | One word holds | Width | Depth | Address bits | At $N = 8$ |
+|---|---|---|---|---|---|
+| $B$ | One row | $8N$ | $N$ | `$clog2(N)` | 8 words of 64 bits, 3 address bits |
+| $A$ | One row | $8N$ | $N$ | `$clog2(N)` | 8 words of 64 bits, 3 address bits |
+
+- Value $k$ of an $A$ word goes to PE row $k$. A row of $A$ enters the left side standing up, so $A$ looks transposed next to the array, but nothing has to transpose it.
+- The skew is added after the read, in its own module.
+- Memory, addresses, skew and the result collector each get their own file in `rtl/` and their own tests.
+
+### Memory ports
+
+`rtl/memory.sv`. No reset, because BRAM can't clear its contents and every new matrix overwrites the old one.
+
+| Port | Direction | Width | Meaning |
+|---|---|---|---|
+| `clk` | input | 1 | Clock |
+| `we` | input | 1 | Write enable: store `wdata` on this edge |
+| `waddr` | input | `$clog2(DEPTH)` | Where to write |
+| `wdata` | input | `WIDTH` | What to write |
+| `raddr` | input | `$clog2(DEPTH)` | Where to read, on every edge |
+| `rdata` | output | `WIDTH` | The word at `raddr`, one edge later |
+
+### Memory tests
+
+All three pass at 64 bits by 8 words.
+
+| Test | What it does |
+|---|---|
+| `test_write_enable` | Writes 127 and reads it back, then changes `wdata` with `we` at 0 and checks that 127 is still there |
+| `test_addr` | Writes a different value to every address first, then reads them all back |
+| `test_read_delay` | Overwrites 55 with 100 while reading the same address, and checks that `rdata` is still 55 on that edge |
+
+### Memory break checks
+
+| Break | Result |
+|---|---|
+| `if (!we)` | `test_write_enable` stops with a ValueError: nothing was written, so `rdata` is `x` |
+| `if (we)` deleted | `test_write_enable` fails on its last check: $-128$, expected 127 |
+| Every address uses slot 0 | `test_addr` fails at address 0: it holds the last value written, $-124$ |
+| Unclocked read (`assign`) | Only `test_read_delay` fails: 100, expected 55 |
+
 ## Still to decide
- 
-- Memory (BRAM)
+
+- Read addresses, and how to handle the one-edge delay of a BRAM read
+- How results are collected and stored
  

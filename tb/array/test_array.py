@@ -39,6 +39,7 @@ def skew(A, t):
     for k in range(A.shape[0]):
         if 0 <= t-k < A.shape[0]:
             skewed[k] = int(A[t-k][k])
+    print(skewed)
     return skewed
             
 

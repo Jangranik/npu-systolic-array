@@ -7,10 +7,10 @@ module controller #(parameter N = 8)
     output mode_cl,
     output clear_a,
     output clear_b
+    output reg [$clog2(3 * N-2) - 1: 0] count
 );
     localparam WAIT = 0, LOAD = 1, COMPUTE = 2;
     reg [1:0] state, next_state;
-    reg [$clog2(3 * N-2) - 1: 0] count;
 
     always @(*) begin
         case (state)

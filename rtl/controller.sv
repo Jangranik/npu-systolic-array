@@ -6,7 +6,7 @@ module controller #(parameter N = 8)
     input new_B, 
     output mode_cl,
     output clear_a,
-    output clear_b
+    output clear_b,
     output reg [$clog2(3 * N-2) - 1: 0] count
 );
     localparam WAIT = 0, LOAD = 1, COMPUTE = 2;

@@ -12,7 +12,9 @@ async def setup(dut):
     dut.a_in.value = 0
     dut.b_in.value = 0
     dut.sum_in.value = 0
-    dut.mode_cl.value = 0
+    dut.load.value = 0
+    dut.compute.value = 0
+    dut.swap.value = 0
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())  
     dut.reset.value = 1
     await RisingEdge(dut.clk)                                 
@@ -39,20 +41,25 @@ def skew(A, t):
     for k in range(A.shape[0]):
         if 0 <= t-k < A.shape[0]:
             skewed[k] = int(A[t-k][k])
-    print(skewed)
     return skewed
             
 
 async def load_weights(dut, B):
-    dut.mode_cl.value = 0
+    dut.load.value = 1
     B = np.array(B)
     for i in range(B.shape[0]):
         dut.b_in.value = pack(B[B.shape[0] - i - 1], 8)
         await RisingEdge(dut.clk)
         await Timer(1, unit='ns')
+    dut.load.value = 0
+    dut.swap.value = 1
+    await RisingEdge(dut.clk)
+    await Timer(1, unit='ns')
+    dut.swap.value = 0
+
 
 async def compute(dut, A):
-    dut.mode_cl.value = 1
+    dut.compute.value = 1
     A = np.array(A)
     N = A.shape[0]
     C = np.zeros((N, N), dtype=int)
@@ -65,6 +72,7 @@ async def compute(dut, A):
         for j in range(N):
             if 0 <= t + 1 - N - j < N:
                 C[t+1-N-j][j] = outs[j]
+    dut.compute.value = 0    
     return C
 
 @cocotb.test()
@@ -116,4 +124,44 @@ async def test_random(dut):
         C2 = ref_matrix_mul(A, B)
         assert np.array_equal(C1, C2), f"pe:{C1}, ref:{C2}. failed at iteration {i}"
 
+@cocotb.test()
+async def test_double_buffer(dut):
+    await setup(dut)
+    N = int(dut.N.value)
+    rng = np.random.default_rng(0)
+    A1 = rng.integers(-128, 128, size=(N, N))
+    B1 = rng.integers(-128, 128, size=(N, N))
+    B2 = rng.integers(-128, 128, size=(N, N))
+    await load_weights(dut, B1)
+    dut.compute.value = 1
+    N = A1.shape[0]
+    C1 = np.zeros((N, N), dtype=int)
+    for t in range(3 * N - 2):
+        if t < N:
+            dut.load.value = 1
+            dut.b_in.value = pack(B2[B2.shape[0] - t - 1], 8)            
+        if t == (3 * N - 3):
+            dut.swap.value = 1
+        a_port = skew(A1, t)
+        dut.a_in.value = pack(a_port, 8)
+        await RisingEdge(dut.clk)
+        await Timer(1, unit='ns')
+        dut.load.value = 0
+        outs = unpack(dut.sum_out.value.to_unsigned(), 32, N)
+        for j in range(N):
+            if 0 <= t + 1 - N - j < N:
+                C1[t+1-N-j][j] = outs[j]
+    dut.compute.value = 0
+    dut.swap.value = 0
 
+
+    C2 = ref_matrix_mul(A1, B1)
+
+    assert np.array_equal(C1, C2), f"pe:{C1}, ref:{C2}"
+
+    A2 = rng.integers(-128, 128, size=(N, N))
+    C3 = await compute(dut, A2)
+
+    C4 = ref_matrix_mul(A2, B2)
+
+    assert np.array_equal(C3, C4), f"pe:{C3}, ref:{C4}"

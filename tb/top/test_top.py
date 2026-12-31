@@ -76,4 +76,65 @@ async def test_top(dut):
         C2 = ref_matrix_mul(A, B).flatten()
         assert int(dut.C.value) == pack(C2, 32), f"C:{int(dut.C.value)}, ref:{C2}. failed at iteration {i}"
 
+async def check_results(dut, expected):
+    for i, answer in enumerate(expected):
+        while int(dut.done.value) == 1:
+            await tick(dut)
+        while int(dut.done.value) == 0:
+            await tick(dut)
+
+        assert int(dut.C.value) == answer, f"C:{int(dut.C.value)}, ref:{answer}. failed at iteration {i}"
+
+async def send_a(dut, a_list):
+    N = int(dut.N.value)
+    for i, answer in enumerate(a_list):
+        dut.we_a.value = 1
+        for m in range(N):
+            dut.waddr_a.value = m
+            dut.wdata_a.value = pack(a_list[i][m].flatten(), 8)
+            await tick(dut)
+        dut.we_a.value = 0
+        dut.new_A.value = 1
+        while int(dut.clear_a.value) == 0:
+            await tick(dut)
+        dut.new_A.value = 0
+
+async def send_b(dut, b_list):
+    N = int(dut.N.value)
+    for i, answer in enumerate(b_list):
+        dut.we_b.value = 1
+        for m in range(N):
+            dut.waddr_b.value = m
+            dut.wdata_b.value = pack(b_list[i][m].flatten(), 8)
+            await tick(dut)
+        dut.we_b.value = 0
+        dut.new_B.value = 1
+        while int(dut.clear_b.value) == 0:
+            await tick(dut)
+        dut.new_B.value = 0
+
+@cocotb.test(timeout_time=1, timeout_unit='ms')
+async def test_back_to_back(dut):
+    await setup(dut)
+    N = int(dut.N.value)
+    rng = np.random.default_rng(0)
+    a_list = []
+    b_list = []
+    c_list = []
+
+    for i in range(20):
+        A = rng.integers(-128, 128, size=(N, N))
+        B = rng.integers(-128, 128, size=(N, N))
+        C = ref_matrix_mul(A, B).flatten()
+
+        a_list.append(A)
+        b_list.append(B)
+        c_list.append(pack(C, 32))
+
+    checker = cocotb.start_soon(check_results(dut, c_list))
+    cocotb.start_soon(send_a(dut, a_list))
+    cocotb.start_soon(send_b(dut, b_list))
+
+    await checker
+
 

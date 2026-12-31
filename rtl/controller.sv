@@ -53,6 +53,10 @@ module controller #(parameter N = 8)
             load_count <= 0;
         if((compute_state == COMPUTE & compute_count >= 3 * N - 3) | compute_state == COMPUTE_WAIT)
             compute_count <= 0;
+        if (reset) begin
+            compute_count <= 0;
+            load_count <= 0;
+        end
     end
     
     assign clear_a = (compute_count == (N - 1));

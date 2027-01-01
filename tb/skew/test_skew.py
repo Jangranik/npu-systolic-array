@@ -48,7 +48,7 @@ async def test_skew(dut):
         else:
             dut.a.value = pack([0] * N, 8)
         await Timer(1, unit='ns')
-        skewed = pack(skew(A, k), 8)
+        skewed = pack(skew(A, k - 1), 8)
         print(unpack(int(dut.skewed_a.value), 8, N))
         assert int(dut.skewed_a.value) == skewed, f"Skew: {unpack(int(dut.skewed_a.value), 8, N)}, Reference: {unpack(int(skewed), 8, N)}"
         await RisingEdge(dut.clk)

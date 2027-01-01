@@ -1,4 +1,4 @@
-module pe(input signed [7:0]a_in,
+(* use_dsp = "yes" *) module pe(input signed [7:0]a_in,
           input signed [7:0]b_in,
           input signed [31:0]sum_in,
           input clk,

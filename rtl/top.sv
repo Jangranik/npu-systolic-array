@@ -42,9 +42,24 @@ module top #(parameter N = 8)
     assign a_in = (real_row) ? a_read : 0;
     skew #(.N(N)) skew_a(.clk(clk), .reset(reset), .a(a_in), .skewed_a(a_in_skewed));
 
-    systolic_array #(.N(N)) array(.clk(clk), .reset(reset), .load(load), .compute(compute), .swap(swap), .a_in(a_in_skewed), .b_in(b_in), .sum_in(sum_in), .sum_out(sum_out));
+    reg swap_d, compute_d;
+    reg [$clog2(3 * N-2) - 1: 0] compute_count_d;
+    always @(posedge clk) begin
+        if (reset) begin
+            swap_d <= 0;
+            compute_d <= 0;
+            compute_count_d <= 0;
+        end 
+        else begin
+            swap_d <= swap;
+            compute_d <= compute;
+            compute_count_d <= compute_count;
+        end
+    end
 
-    collector #(.N(N)) collect(.clk(clk), .reset(reset), .sum_out(sum_out), .compute(compute), .compute_count(compute_count), .C(C), .done(done));
+    systolic_array #(.N(N)) array(.clk(clk), .reset(reset), .load(load), .compute(compute_d), .swap(swap_d), .a_in(a_in_skewed), .b_in(b_in), .sum_in(sum_in), .sum_out(sum_out));
+
+    collector #(.N(N)) collect(.clk(clk), .reset(reset), .sum_out(sum_out), .compute(compute_d), .compute_count(compute_count_d), .C(C), .done(done));
 
 
 

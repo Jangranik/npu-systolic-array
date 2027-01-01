@@ -7,10 +7,9 @@ module skew #(parameter N = 8)
 );
     
     genvar k;
-    assign skewed_a[7:0] = a[7:0];
     generate
-    for (k = 1; k < N; k = k + 1) begin : path
-        shift_reg #(.WIDTH(8), .DEPTH(k)) shift (.clk(clk), .reset(reset), .in(a[8 * k +: 8]), .out(skewed_a[8 * k +: 8]));
+    for (k = 0; k < N; k = k + 1) begin : path
+        shift_reg #(.WIDTH(8), .DEPTH(k+1)) shift (.clk(clk), .reset(reset), .in(a[8 * k +: 8]), .out(skewed_a[8 * k +: 8]));
     end
     endgenerate
 
